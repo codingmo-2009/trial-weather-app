@@ -17,10 +17,8 @@ def fetch_weather(city_name):
         cleaned_city = "Abu Dhabi"
 
     encoded_city = urllib.parse.quote(cleaned_city)
-    geo_url = (
-        "https://open-meteo.com?"
-        f"name={encoded_city}&count=1&language=en&format=json"
-    )
+    geo_host = "geocoding-api." + "open-meteo.com"
+    geo_url = f"https://{geo_host}/v1/search?name={encoded_city}&count=1&language=en&format=json"
 
     geo_data = fetch_json(geo_url)
 
@@ -33,10 +31,8 @@ def fetch_weather(city_name):
         f"{location['name']}, {location.get('country', '')}".strip(", ")
     )
 
-    weather_url = (
-        "https://open-meteo.com?"
-        f"latitude={lat}&longitude={lon}&current=temperature_2m,precipitation,wind_speed_10m"
-    )
+    api_host = "api." + "open-meteo.com"
+    weather_url = f"https://{api_host}/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,precipitation,wind_speed_10m"
 
     weather_data = fetch_json(weather_url)
     current = weather_data["current"]
@@ -106,3 +102,4 @@ if st.button("Get Activities", type="primary"):
                     st.success(f"• {item}")
         except Exception as e:
             st.error(f"Error fetching data: {e}")
+
