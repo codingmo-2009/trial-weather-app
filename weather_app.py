@@ -6,10 +6,10 @@ import streamlit as st
 def fetch_json(url):
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "WeatherActivityPlannerApp/1.0"}
+        headers={"User-Agent": "Mozilla/5.0 (WeatherActivityPlanner/1.0)"}
     )
     with urllib.request.urlopen(req, timeout=10) as response:
-        return json.loads(response.read().decode())
+        return json.loads(response.read().decode("utf-8"))
 
 def fetch_weather(city_name):
     cleaned_city = city_name.strip()
@@ -18,7 +18,7 @@ def fetch_weather(city_name):
 
     encoded_city = urllib.parse.quote(cleaned_city)
     geo_url = (
-        f"https://open-meteo.com?"
+        "https://open-meteo.com?"
         f"name={encoded_city}&count=1&language=en&format=json"
     )
 
@@ -34,7 +34,7 @@ def fetch_weather(city_name):
     )
 
     weather_url = (
-        f"https://open-meteo.com?"
+        "https://open-meteo.com?"
         f"latitude={lat}&longitude={lon}&current=temperature_2m,precipitation,wind_speed_10m"
     )
 
