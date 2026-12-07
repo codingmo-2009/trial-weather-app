@@ -3,6 +3,13 @@ import urllib.parse
 import urllib.request
 import streamlit as st
 
+def fetch_json(url):
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "WeatherActivityPlannerApp/1.0"}
+    )
+    with urllib.request.urlopen(req, timeout=10) as response:
+        return json.loads(response.read().decode())
 
 def fetch_weather(city_name):
     cleaned_city = city_name.strip()
@@ -15,8 +22,7 @@ def fetch_weather(city_name):
         f"name={encoded_city}&count=1&language=en&format=json"
     )
 
-    with urllib.request.urlopen(geo_url, timeout=10) as response:
-        geo_data = json.loads(response.read().decode())
+    geo_data = fetch_json(geo_url)
 
     if "results" not in geo_data or not geo_data["results"]:
         return None
@@ -32,9 +38,7 @@ def fetch_weather(city_name):
         f"latitude={lat}&longitude={lon}&current=temperature_2m,precipitation,wind_speed_10m"
     )
 
-    with urllib.request.urlopen(weather_url, timeout=10) as response:
-        weather_data = json.loads(response.read().decode())
-
+    weather_data = fetch_json(weather_url)
     current = weather_data["current"]
     return {
         "city": resolved_name,
@@ -42,7 +46,6 @@ def fetch_weather(city_name):
         "precip": current["precipitation"],
         "wind": current["wind_speed_10m"],
     }
-
 
 def recommend_activities(temp, precip, wind):
     suggestions = []
@@ -69,7 +72,6 @@ def recommend_activities(temp, precip, wind):
         suggestions.append("Bundle up for a short winter walk")
         suggestions.append("Visit an indoor climbing gym, library, or bowling alley")
     return suggestions
-
 
 st.set_page_config(page_title="Weather Activity Planner", page_icon="🌤️")
 st.title("🌤️ Weather Activity Planner")
