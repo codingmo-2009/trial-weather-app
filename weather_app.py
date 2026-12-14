@@ -6,7 +6,7 @@ import streamlit as st
 def fetch_json(url):
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "Mozilla/5.0 (WeatherActivityPlanner/1.0)"}
+        headers={"User-Agent": "Mozilla/5.0 (WeatherActivityPlanner/1.0)"},
     )
     with urllib.request.urlopen(req, timeout=10) as response:
         return json.loads(response.read().decode("utf-8"))
@@ -32,7 +32,10 @@ def fetch_weather(city_name):
     )
 
     api_host = "api." + "open-meteo.com"
-    weather_url = f"https://{api_host}/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,precipitation,wind_speed_10m"
+    weather_url = (
+        f"https://{api_host}/v1/forecast?"
+        f"latitude={lat}&longitude={lon}&current=temperature_2m,precipitation,wind_speed_10m,uv_index"
+    )
 
     weather_data = fetch_json(weather_url)
     current = weather_data["current"]
@@ -41,20 +44,30 @@ def fetch_weather(city_name):
         "temp": current["temperature_2m"],
         "precip": current["precipitation"],
         "wind": current["wind_speed_10m"],
+        "uv": current["uv_index"],
     }
 
-def recommend_activities(temp, precip, wind):
+def recommend_activities(temp, precip, wind, uv):
     suggestions = []
+
     if precip > 0.5:
         return [
             "Visit a museum, art gallery, or indoor shopping mall",
             "Watch a movie or read at a cozy café",
             "Do an indoor workout or try a new cooking recipe",
         ]
-    if temp >= 32:
+
+    # New rule: UV > 6 and Temperature > 29°C
+    if uv > 6 and temp > 29:
         suggestions.append(
-            "Go swimming or visit an indoor air-conditioned venue"
+            "Go swimming (high UV and warm weather—don't forget sunscreen!)"
         )
+
+    if temp >= 32:
+        if uv <= 6:
+            suggestions.append("Go swimming or visit an indoor air-conditioned venue")
+        else:
+            suggestions.append("Visit an indoor air-conditioned venue during peak sun")
         suggestions.append("Wait until evening for a waterfront walk")
     elif 20 <= temp < 32:
         suggestions.append("Go for a hike, jog, or bike ride in the park")
@@ -67,6 +80,7 @@ def recommend_activities(temp, precip, wind):
     else:
         suggestions.append("Bundle up for a short winter walk")
         suggestions.append("Visit an indoor climbing gym, library, or bowling alley")
+
     return suggestions
 
 st.set_page_config(page_title="Weather Activity Planner", page_icon="🌤️")
@@ -90,16 +104,16 @@ if st.button("Get Activities", type="primary"):
                 )
             else:
                 st.subheader(f"Current Weather in {data['city']}")
-                col1, col2, col3 = st.columns(3)
+                col1, col2, col3, col4 = st.columns(4)
                 col1.metric("Temperature", f"{data['temp']} °C")
-                col2.metric("Precipitation", f"{data['precip']} mm")
-                col3.metric("Wind Speed", f"{data['wind']} km/h")
+                col2.metric("UV Index", f"{data['uv']}")
+                col3.metric("Precipitation", f"{data['precip']} mm")
+                col4.metric("Wind Speed", f"{data['wind']} km/h")
 
                 st.subheader("Suggested Activities")
                 for item in recommend_activities(
-                    data["temp"], data["precip"], data["wind"]
+                    data["temp"], data["precip"], data["wind"], data["uv"]
                 ):
                     st.success(f"• {item}")
         except Exception as e:
             st.error(f"Error fetching data: {e}")
-
